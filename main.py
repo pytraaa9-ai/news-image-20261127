@@ -8,10 +8,12 @@ own: it copies that committed image into the folder named by the
 looks for the entry output.
 
 Before copying, the program confirms the file really is a PNG (by
-its 8-byte magic header) and, after copying, confirms the copy is
-byte-for-byte identical to the source by comparing sha256 digests.
-A bad source or a damaged copy stops the program with a non-zero
-exit code instead of handing the kit a broken file.
+its 8-byte magic header) and that its sha256 matches the hash of
+the committed ``entry.png`` pinned in ``EXPECTED_SHA256``; after
+copying, it confirms the copy's sha256 matches that same pinned
+hash and prints it.  A bad source, a changed image, or a damaged
+copy stops the program with a non-zero exit code instead of
+handing the kit a broken or unexpected file.
 """
 
 import hashlib
@@ -21,6 +23,12 @@ import sys
 from pathlib import Path
 
 MAGIC = b"\x89PNG\r\n\x1a\n"
+
+# sha256 of the committed entry.png (commit e81135d).  The program
+# refuses to hand the kit any other bytes: if the image in the repo
+# ever changes, this constant must be updated to match, or the run
+# fails loudly instead of silently shipping a different picture.
+EXPECTED_SHA256 = "a115a29b2954f21ff7a4ae3ccb1384445ebb1309fd7c741503732f7cce3b16be"
 
 
 def digest(path):
@@ -47,6 +55,14 @@ def run():
               f"(magic header {head!r})", file=sys.stderr)
         return 1
 
+    source_digest = digest(source)
+    if source_digest != EXPECTED_SHA256:
+        print(f"error: {source} sha256 {source_digest} does not match "
+              f"the committed entry.png hash {EXPECTED_SHA256}",
+              file=sys.stderr)
+        return 1
+    print(f"source verified: {source} sha256 {source_digest}")
+
     dest_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if not dest_dir:
         print("error: MAKEFUN_OUTPUT_DIR is not set; run as "
@@ -62,13 +78,14 @@ def run():
         print(f"error: copied file is empty: {target}", file=sys.stderr)
         return 1
 
-    if digest(target) != digest(source):
-        print("error: copy does not match source (sha256 mismatch)",
-              file=sys.stderr)
+    target_digest = digest(target)
+    if target_digest != EXPECTED_SHA256:
+        print(f"error: copied file sha256 {target_digest} does not "
+              f"match expected {EXPECTED_SHA256}", file=sys.stderr)
         return 1
 
     print(f"{target} ({target.stat().st_size} bytes, "
-          f"sha256 {digest(target)})")
+          f"sha256 {target_digest})")
     return 0
 
 
