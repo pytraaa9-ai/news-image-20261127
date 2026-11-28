@@ -2,8 +2,11 @@
 """Hand the finished front page to the make.fun kit.
 
 The artwork for this entry is the pre-rendered ``entry.png`` that
-sits in this same directory.  This program does no rendering of its
-own: it copies that committed image into the folder named by the
+sits in this same directory — the full-day v2 front page for Friday
+27 November 2026 (34 dated stories, 8 regions, 13 fields, 12 vector
+scenes, UTC timeline & date-check audit), superseding the v1
+partial-day entry.  This program does no rendering of its own: it
+copies that committed image into the folder named by the
 ``MAKEFUN_OUTPUT_DIR`` environment variable, which is where the kit
 looks for the entry output.
 
@@ -24,11 +27,11 @@ from pathlib import Path
 
 MAGIC = b"\x89PNG\r\n\x1a\n"
 
-# sha256 of the committed entry.png (commit e81135d).  The program
+# sha256 of the committed entry.png (v2 full-day entry).  The program
 # refuses to hand the kit any other bytes: if the image in the repo
 # ever changes, this constant must be updated to match, or the run
 # fails loudly instead of silently shipping a different picture.
-EXPECTED_SHA256 = "a115a29b2954f21ff7a4ae3ccb1384445ebb1309fd7c741503732f7cce3b16be"
+EXPECTED_SHA256 = "0720712e08d47af095474138d395c7c003f8a6a3b937d7687dff35ce0930eb97"
 
 
 def digest(path):
@@ -61,7 +64,8 @@ def run():
               f"the committed entry.png hash {EXPECTED_SHA256}",
               file=sys.stderr)
         return 1
-    print(f"source verified: {source} sha256 {source_digest}")
+    print(f"source verified: {source} sha256 {source_digest} "
+          f"(v2 full-day entry, 34 stories)")
 
     dest_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if not dest_dir:
